@@ -16,6 +16,7 @@ const copy = {
       { label: "About", href: "/#about" },
       { label: "Travel guide", href: "/#guide" },
       { label: "For travel agents", href: "/#agents" },
+      { label: "For tour guides", href: "/for-guides" },
     ],
   },
   ja: {
@@ -28,6 +29,7 @@ const copy = {
       { label: "About", href: "/#about" },
       { label: "トラベルガイド", href: "/#guide" },
       { label: "旅行会社・企業様", href: "/#agents" },
+      { label: "ツアーガイド募集", href: "/for-guides" },
     ],
   },
 };

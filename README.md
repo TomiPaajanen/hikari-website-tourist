@@ -1,5 +1,25 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Guide application form
+
+Guide applications are submitted only through `POST /api/guide-applications`. The Route Handler runs with the
+Node.js runtime and writes to Google Sheets with a restricted service account. Google credentials and the
+Cloudflare Turnstile secret remain in server-side environment variables.
+Each successful submission appends 25 cells to `Sheet1!A:Y`: 23 application fields followed by a server-generated
+Asia/Tokyo timestamp and `new` status. Uploads are limited to one required photo and one optional attachment, 3 MiB
+per file and 4 MiB combined. The current IP rate limiter is in-memory per serverless instance; use shared Redis
+rate limiting (for example Upstash) if a cross-instance limit is required.
+
+Required environment variables:
+
+- `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+- `GOOGLE_PRIVATE_KEY`
+- `GOOGLE_SHEET_ID`
+- `TURNSTILE_SECRET_KEY`
+- `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+
+Do not add the `NEXT_PUBLIC_` prefix to Google variables, and never commit credentials or a downloaded JSON key.
+
 ## Getting Started
 
 First, run the development server:

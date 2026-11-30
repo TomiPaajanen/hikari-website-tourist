@@ -6,11 +6,13 @@ export async function sendEmail({
   replyTo,
   subject,
   text,
+  attachments = [],
 }: {
   to: string;
   replyTo: string;
   subject: string;
   text: string;
+  attachments?: { filename: string; content: string }[];
 }) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey) {
@@ -23,7 +25,14 @@ export async function sendEmail({
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from: FROM, to, reply_to: replyTo, subject, text }),
+    body: JSON.stringify({
+      from: FROM,
+      to,
+      reply_to: replyTo,
+      subject,
+      text,
+      ...(attachments.length > 0 && { attachments }),
+    }),
     cache: "no-store",
   });
   if (!response.ok) {

@@ -22,6 +22,54 @@ export default function PrivacyPage() {
         book our guiding services.
       </p>
 
+      <LegalSection title="Guide Applications">
+        <p>
+          When you submit the tour guide application form, we process the information below to assess your application,
+          contact you about guide work, and administer a guide relationship if you are selected:
+        </p>
+        <LegalList
+          items={[
+            <>
+              <b>Identity and contact details:</b> full name in Latin characters, Katakana name, email address, phone
+              number, postal code, prefecture, and residential address.
+            </>,
+            <>
+              <b>Personal and eligibility details:</b> gender, date of birth, and nationality.
+            </>,
+            <>
+              <b>Skills and application details:</b> native language, desired work, languages, guide certificate
+              languages, JLPT level, additional language information, foreign-language work experience, affiliated
+              organizations, information about yourself, topics of interest and reasons, and SNS account.
+            </>,
+            <>
+              <b>Uploaded files:</b> your photo and any optional qualification documents, resume, or portfolio. The
+              application form also sends your privacy consent and information double-check confirmation.
+            </>,
+            <>
+              <b>Security information:</b> your IP address, Turnstile verification data, and the hidden anti-bot field
+              are processed to prevent abuse and enforce rate limits.
+            </>,
+          ]}
+        />
+        <p>
+          The 23 applicant-provided values, including uploaded-file names, plus a server-generated received timestamp
+          and status (25 columns total) are stored in the restricted Google Sheet on Google servers outside Japan.
+          Uploaded file contents are not stored in the Sheet; they are attached to application notification emails
+          sent through Resend to TOIRO Journeys. Cloudflare Turnstile processes the IP address and verification data
+          for the security check. These providers may process data outside Japan.
+        </p>
+        <p>
+          Access to the Sheet is limited to the business owners and the website&apos;s dedicated service account. We
+          generally delete rejected application rows from the Sheet and their related notification emails and
+          attachments from our mailbox after six months. Provider-side retention by Google, Resend, or Cloudflare is
+          governed by their respective policies. If you are selected, we retain information only as long as needed to
+          administer the guide relationship or meet legal obligations.
+        </p>
+        <p>
+          To ask about, correct, or request deletion of your guide application information, contact us at {contactEmail}.
+        </p>
+      </LegalSection>
+
       <LegalSection title="1. Information We Collect">
         <p>
           We collect personal information that you voluntarily provide to us when signing up for our guide, making
@@ -76,8 +124,9 @@ export default function PrivacyPage() {
           items={[
             <>
               <b>Service Providers:</b> Our email newsletter provider (MailerLite) to store our mailing list and send
-              our guide and emails; our website host (Vercel); our email provider (Google Workspace); the service that delivers contact form
-              messages to our inbox (Resend); and secure payment
+              our guide and emails; our website host (Vercel);               our email provider (Google Workspace); the service that delivers contact form
+              messages and guide application notifications, including uploaded files, to our inbox (Resend); Cloudflare
+              Turnstile for application security; and secure payment
               processors (e.g., Stripe) to complete payment transactions.
             </>,
             <>
