@@ -111,7 +111,16 @@ export function GuideRegistration() {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { ok?: boolean; error?: string; fields?: string[] };
+      let result: { ok?: boolean; error?: string; fields?: string[] };
+      try {
+        result = (await response.json()) as { ok?: boolean; error?: string; fields?: string[] };
+      } catch {
+        setStatus("error");
+        setMessage(`The submission service returned an unexpected response (HTTP ${response.status}). Please try again later.`);
+        if (window.turnstile) window.turnstile.reset(widgetIdRef.current);
+        setTurnstileToken("");
+        return;
+      }
 
       if (!response.ok) {
         setStatus("error");
@@ -134,7 +143,9 @@ export function GuideRegistration() {
       setTurnstileToken("");
     } catch {
       setStatus("error");
-      setMessage("Unable to submit your application. Please try again later.");
+      setMessage("Could not reach the submission service. Please check your connection and try again.");
+      if (window.turnstile) window.turnstile.reset(widgetIdRef.current);
+      setTurnstileToken("");
     } finally {
       setPending(false);
     }

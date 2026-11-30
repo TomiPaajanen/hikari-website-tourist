@@ -215,6 +215,13 @@ async function isAllowedAttachment(file: File) {
   return attachmentExtensions.has(extension) && matchesFileSignature(file, extension);
 }
 
+function getSafeHttpStatus(error: unknown) {
+  if (typeof error !== "object" || error === null || !("response" in error)) return undefined;
+  const response = error.response;
+  if (typeof response !== "object" || response === null || !("status" in response)) return undefined;
+  return typeof response.status === "number" ? response.status : undefined;
+}
+
 async function verifyTurnstile(token: string, ip: string) {
   const secret = process.env.TURNSTILE_SECRET_KEY;
   if (!secret) return false;
@@ -398,8 +405,13 @@ export async function POST(request: Request) {
 
   try {
     await appendApplication(application, photoName, attachmentName);
-  } catch {
-    return NextResponse.json({ error: "Unable to submit your application. Please try again later." }, { status: 500 });
+  } catch (error) {
+    const status = getSafeHttpStatus(error);
+    console.error(`Guide application Sheets append failed (HTTP ${status ?? "unknown"}).`);
+    return NextResponse.json(
+      { error: "Unable to save your application right now. Please try again later." },
+      { status: 500 },
+    );
   }
 
   try {
