@@ -42,7 +42,7 @@ export default function PrivacyPage() {
               organizations, information about yourself, topics of interest and reasons, and SNS account.
             </>,
             <>
-              <b>Uploaded files:</b> your photo and any optional qualification documents, resume, or portfolio. The
+              <b>Uploaded files:</b> your optional photo and any optional qualification documents, resume, or portfolio. The
               application form also sends your privacy consent and information double-check confirmation.
             </>,
             <>

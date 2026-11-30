@@ -181,12 +181,12 @@ export function GuideRegistration() {
               <TextField label="Phone Number *" name="phone" type="tel" maxLength={30} autoComplete="tel" required />
 
               <label className="flex flex-col gap-1.5 text-xs">
-                Your Photo *
-                <input name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" required className={fieldClass} />
+                Your Photo (optional)
+                <input name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" className={fieldClass} />
                 <span className="text-[11px] leading-[1.7]">
                   Any format is acceptable, as long as your face is clearly visible and it conveys your personality.
                   <br />
-                  Max file size: 3MB per file; 4MB combined.
+                  Optional. Max 3MB per file; 4MB combined.
                 </span>
               </label>
             </fieldset>
@@ -304,7 +304,7 @@ export function GuideRegistration() {
                 <span className="text-[11px] leading-[1.7]">
                   Please upload your qualification documents, resume, or portfolio here.
                   <br />
-                  Max file size: 3MB per file; 4MB combined.
+                  Optional. Max 3MB per file; 4MB combined.
                   <br />
                   Note: Please group multiple files into a single .zip file.
                 </span>

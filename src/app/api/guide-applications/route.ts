@@ -338,19 +338,20 @@ export async function POST(request: Request) {
   }
   const application = parsed.data;
 
-  const photo = formData.get("photo");
-  if (!(photo instanceof File) || photo.size === 0) {
-    return NextResponse.json({ error: "Please upload your photo." }, { status: 400 });
-  }
-  const photoIsValid = photo.size <= maxFileSize
-    && fileNameSchema.safeParse(safeFileName(photo)).success
-    && await isAllowedPhoto(photo);
-  if (!photoIsValid) {
-    return NextResponse.json({ error: "Please check the uploaded files." }, { status: 400 });
+  const photoValue = formData.get("photo");
+  const photo = photoValue instanceof File && photoValue.size > 0 ? photoValue : undefined;
+  if (photo) {
+    const photoIsValid = photo.size <= maxFileSize
+      && fileNameSchema.safeParse(safeFileName(photo)).success
+      && await isAllowedPhoto(photo);
+    if (!photoIsValid) {
+      return NextResponse.json({ error: "Please check the uploaded files." }, { status: 400 });
+    }
   }
 
-  const attachment = formData.get("attachment");
-  if (attachment instanceof File && attachment.size > 0) {
+  const attachmentValue = formData.get("attachment");
+  const attachment = attachmentValue instanceof File && attachmentValue.size > 0 ? attachmentValue : undefined;
+  if (attachment) {
     const attachmentIsValid = attachment.size <= maxFileSize
       && fileNameSchema.safeParse(safeFileName(attachment)).success
       && await isAllowedAttachment(attachment);
@@ -358,7 +359,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please check the uploaded files." }, { status: 400 });
     }
   }
-  if (photo.size + (attachment instanceof File ? attachment.size : 0) > maxCombinedFileSize) {
+  if ((photo?.size ?? 0) + (attachment?.size ?? 0) > maxCombinedFileSize) {
     return NextResponse.json({ error: "Please check the uploaded files." }, { status: 400 });
   }
 
@@ -372,8 +373,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Please complete the security check." }, { status: 400 });
   }
 
-  const photoName = safeFileName(photo);
-  const attachmentName = attachment instanceof File && attachment.size > 0 ? safeFileName(attachment) : "";
+  const photoName = photo ? safeFileName(photo) : "";
+  const attachmentName = attachment ? safeFileName(attachment) : "";
 
   try {
     await appendApplication(application, photoName, attachmentName);
@@ -383,10 +384,10 @@ export async function POST(request: Request) {
 
   try {
     const attachments = [];
-    if (photo.size > 0) {
+    if (photo) {
       attachments.push({ filename: photoName, content: Buffer.from(await photo.arrayBuffer()).toString("base64") });
     }
-    if (attachment instanceof File && attachment.size > 0) {
+    if (attachment) {
       attachments.push({ filename: attachmentName, content: Buffer.from(await attachment.arrayBuffer()).toString("base64") });
     }
     await sendEmail({
