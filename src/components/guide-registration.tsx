@@ -26,6 +26,35 @@ const prefectures = [
 const nativeLanguages = ["Japanese", "English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"];
 const workTypes = ["Guiding", "Interpretation", "Translation", "Other (office work using foreign languages etc.)"];
 const languages = ["English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"];
+const fieldLabels: Record<string, string> = {
+  fullName: "Full Name",
+  katakanaName: "Name (Katakana)",
+  gender: "Gender",
+  dateOfBirth: "Date of Birth",
+  nationality: "Nationality",
+  email: "E-mail Address",
+  postalCode: "Postal Code",
+  prefecture: "Prefecture",
+  address: "Address",
+  phone: "Phone Number",
+  nativeLanguage: "Native Language",
+  desiredWork: "Desired Work",
+  languages: "Languages",
+  certificateLanguages: "Guide Certificate",
+  jlpt: "Japanese Language Proficiency Test",
+  additionalLanguageInfo: "Additional Language Information",
+  workExperience: "Work Experience",
+  affiliatedOrganizations: "Affiliated Organizations",
+  aboutYourself: "About Yourself",
+  interestedTopics: "Topics of Interest",
+  snsAccount: "SNS Account",
+  privacy: "Privacy Policy Agreement",
+  doubleChecked: "Double-check Confirmation",
+  turnstileToken: "Security Check",
+  photo: "Photo",
+  attachment: "Attachment",
+  website: "Form",
+};
 
 export function GuideRegistration() {
   const [pending, setPending] = useState(false);
@@ -46,7 +75,7 @@ export function GuideRegistration() {
       return;
     }
     const script = document.createElement("script");
-    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js";
+    script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
     script.async = true;
     script.dataset.turnstile = "true";
     script.onload = () => setTurnstileReady(true);
@@ -59,6 +88,7 @@ export function GuideRegistration() {
     if (!element || widgetIdRef.current) return;
     const id = window.turnstile.render(element, {
       sitekey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+      "response-field": false,
       callback: (token: string) => setTurnstileToken(token),
       "expired-callback": () => setTurnstileToken(""),
       "error-callback": () => setTurnstileToken(""),
@@ -81,11 +111,18 @@ export function GuideRegistration() {
         method: "POST",
         body: formData,
       });
-      const result = (await response.json()) as { ok?: boolean; error?: string };
+      const result = (await response.json()) as { ok?: boolean; error?: string; fields?: string[] };
 
       if (!response.ok) {
         setStatus("error");
-        setMessage(result.error || "Please check your information and try again.");
+        const fieldNames = result.fields
+          ?.map((field) => fieldLabels[field])
+          .filter((label): label is string => Boolean(label));
+        setMessage(
+          fieldNames?.length
+            ? `Please check: ${fieldNames.join(", ")}.`
+            : result.error || "Please check your information and try again.",
+        );
         if (window.turnstile) window.turnstile.reset(widgetIdRef.current);
         setTurnstileToken("");
         return;

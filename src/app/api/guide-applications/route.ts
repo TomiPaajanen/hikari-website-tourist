@@ -73,7 +73,7 @@ const allowedFields = new Set([
   "desiredWork", "languages", "certificateLanguages", "jlpt",
   "additionalLanguageInfo", "workExperience", "affiliatedOrganizations",
   "aboutYourself", "interestedTopics", "attachment", "snsAccount", "privacy",
-  "doubleChecked", "website", "turnstileToken",
+  "doubleChecked", "website", "turnstileToken", "cf-turnstile-response",
 ]);
 const repeatedFields = new Set(["desiredWork", "languages", "certificateLanguages"]);
 const fileFields = new Set(["photo", "attachment"]);
@@ -294,10 +294,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Please check your information." }, { status: 400 });
     }
     if (!repeatedFields.has(key) && formData.getAll(key).length > 1) {
-      return NextResponse.json({ error: "Please check your information." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please check your information.", fields: [key] },
+        { status: 400 },
+      );
     }
     if (formData.getAll(key).some((value) => fileFields.has(key) ? !(value instanceof File) : typeof value !== "string")) {
-      return NextResponse.json({ error: "Please check your information." }, { status: 400 });
+      return NextResponse.json(
+        { error: "Please check your information.", fields: [key] },
+        { status: 400 },
+      );
     }
   }
 
@@ -330,11 +336,25 @@ export async function POST(request: Request) {
     privacy: formData.get("privacy"),
     doubleChecked: formData.get("doubleChecked"),
     website: text(formData, "website"),
-    turnstileToken: text(formData, "turnstileToken"),
+    turnstileToken: text(formData, "turnstileToken") || text(formData, "cf-turnstile-response"),
   });
 
-  if (!parsed.success || !isAdult(parsed.data.dateOfBirth)) {
-    return NextResponse.json({ error: "Please check your information." }, { status: 400 });
+  if (!parsed.success) {
+    const fields = [...new Set(
+      parsed.error.issues
+        .map((issue) => issue.path[0])
+        .filter((field): field is string => typeof field === "string"),
+    )];
+    return NextResponse.json(
+      { error: "Please check your information.", fields },
+      { status: 400 },
+    );
+  }
+  if (!isAdult(parsed.data.dateOfBirth)) {
+    return NextResponse.json(
+      { error: "Please check your information.", fields: ["dateOfBirth"] },
+      { status: 400 },
+    );
   }
   const application = parsed.data;
 
