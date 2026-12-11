@@ -26,6 +26,42 @@ const prefectures = [
 const nativeLanguages = ["Japanese", "English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"];
 const workTypes = ["Guiding", "Interpretation", "Translation", "Other (office work using foreign languages etc.)"];
 const languages = ["English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"];
+
+// Must stay in sync with the API route. Vercel rejects request bodies over 4.5MB (HTTP 413).
+const MB = 1024 * 1024;
+const maxFileSize = 3 * MB;
+const maxCombinedFileSize = 4 * MB;
+const photoMaxDimension = 1600;
+const resizablePhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+
+function formatSize(bytes: number) {
+  return `${(bytes / MB).toFixed(1)}MB`;
+}
+
+// Phone photos are often 4-10MB; shrink them in the browser so they fit the upload limit.
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!resizablePhotoTypes.has(file.type) || file.size <= 1 * MB) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, photoMaxDimension / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.fillStyle = "#fff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+    if (!blob || blob.size >= file.size) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+    return new File([blob], `${baseName}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return file;
+  }
+}
+
 const fieldLabels: Record<string, string> = {
   fullName: "Full Name",
   katakanaName: "Name (Katakana)",
@@ -106,11 +142,42 @@ export function GuideRegistration() {
     const formData = new FormData(form);
     formData.set("turnstileToken", turnstileToken);
 
+    const photoValue = formData.get("photo");
+    let photo = photoValue instanceof File && photoValue.size > 0 ? photoValue : undefined;
+    if (photo) {
+      photo = await shrinkPhoto(photo);
+      formData.set("photo", photo);
+    }
+    const attachmentValue = formData.get("attachment");
+    const attachment = attachmentValue instanceof File && attachmentValue.size > 0 ? attachmentValue : undefined;
+
+    const sizeError =
+      photo && photo.size > maxFileSize
+        ? `Your photo is ${formatSize(photo.size)}. Please choose a photo under 3MB.`
+        : attachment && attachment.size > maxFileSize
+          ? `Your attachment is ${formatSize(attachment.size)}. Please upload a file under 3MB (you can compress it or use a .zip).`
+          : (photo?.size ?? 0) + (attachment?.size ?? 0) > maxCombinedFileSize
+            ? `Your photo and attachment together are ${formatSize((photo?.size ?? 0) + (attachment?.size ?? 0))}. Please keep them under 4MB combined.`
+            : "";
+    if (sizeError) {
+      setStatus("error");
+      setMessage(sizeError);
+      setPending(false);
+      return;
+    }
+
     try {
       const response = await fetch("/api/guide-applications", {
         method: "POST",
         body: formData,
       });
+      if (response.status === 413) {
+        setStatus("error");
+        setMessage("Your files are too large to upload. Please keep each file under 3MB and both together under 4MB.");
+        if (window.turnstile) window.turnstile.reset(widgetIdRef.current);
+        setTurnstileToken("");
+        return;
+      }
       let result: { ok?: boolean; error?: string; fields?: string[] };
       try {
         result = (await response.json()) as { ok?: boolean; error?: string; fields?: string[] };
@@ -327,7 +394,7 @@ export function GuideRegistration() {
               </label>
               <label className="flex flex-col gap-1.5 text-xs">
                 Work Experience Using Foreign Languages
-                <textarea name="workExperience" rows={4} maxLength={3000} className={fieldClass} placeholder="Examples" />
+                <textarea name="workExperience" rows={4} maxLength={3000} className={fieldClass} />
               </label>
               <label className="flex flex-col gap-1.5 text-xs">
                 Affiliated Organizations
