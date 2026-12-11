@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail } from "@/lib/resend";
+import { subscribe } from "@/lib/mailerlite";
 import { guideFileLink, storeGuideFile } from "@/lib/guide-files";
 
 const nativeLanguages = ["Japanese", "English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"] as const;
@@ -67,6 +68,9 @@ const rateLimitWindowMs = 10 * 60 * 1000;
 const rateLimitMax = 5;
 const requestCounts = new Map<string, { count: number; resetAt: number }>();
 const maxFileSize = 3 * 1024 * 1024;
+// Must match the MailerLite group name exactly. A MailerLite automation
+// ("when subscriber joins group") sends the applicant's confirmation email.
+const GUIDE_APPLICANTS_GROUP = "Guide applicants";
 
 const allowedFields = new Set([
   "fullName", "katakanaName", "gender", "dateOfBirth", "nationality", "email",
@@ -449,14 +453,24 @@ export async function POST(request: Request) {
     }).catch(() => {
       console.error("Guide application notification email failed.");
     });
-    await sendEmail({
-      to: application.email,
-      replyTo: "info@toirojourneys.com",
-      subject: "Tour guide registration received",
-      text: `Thank you, ${application.fullName}.\n\nWe have received your tour guide registration. We will notify you when work becomes available.\n\nTOIRO Journeys\ninfo@toirojourneys.com`,
-    }).catch(() => {
-      console.error("Guide application confirmation email failed.");
-    });
+    try {
+      await subscribe({
+        email: application.email,
+        fields: { name: application.fullName },
+        groups: [GUIDE_APPLICANTS_GROUP],
+      });
+    } catch {
+      // Fall back to a plain confirmation so the applicant still hears back.
+      console.error("Guide application MailerLite subscribe failed; sending fallback confirmation.");
+      await sendEmail({
+        to: application.email,
+        replyTo: "info@toirojourneys.com",
+        subject: "Tour guide registration received",
+        text: `Thank you, ${application.fullName}.\n\nWe have received your tour guide registration. We will notify you when work becomes available.\n\nTOIRO Journeys\ninfo@toirojourneys.com`,
+      }).catch(() => {
+        console.error("Guide application fallback confirmation email failed.");
+      });
+    }
   } catch {
     console.error("Guide application email processing failed.");
   }
