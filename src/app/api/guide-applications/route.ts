@@ -2,6 +2,7 @@ import { google } from "googleapis";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { sendEmail } from "@/lib/resend";
+import { guideFileLink, storeGuideFile } from "@/lib/guide-files";
 
 const nativeLanguages = ["Japanese", "English", "French", "Spanish", "German", "Chinese", "Italian", "Portuguese", "Russian", "Korean", "Thai", "Other"] as const;
 const workTypes = ["Guiding", "Interpretation", "Translation", "Other (office work using foreign languages etc.)"] as const;
@@ -235,7 +236,18 @@ async function verifyTurnstile(token: string, ip: string) {
   return result.success === true;
 }
 
-async function appendApplication(application: Application, photoName: string, attachmentName: string) {
+async function storeFileForSheet(file: File | undefined, fileName: string, kind: "photo" | "attachment", origin: string) {
+  if (!file) return "";
+  try {
+    const pathname = await storeGuideFile(file, fileName, kind);
+    return guideFileLink(origin, pathname);
+  } catch {
+    console.error(`Guide application ${kind} upload to Blob failed.`);
+    return `${fileName} (upload failed - see notification email)`;
+  }
+}
+
+async function appendApplication(application: Application, photoCell: string, attachmentCell: string) {
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const privateKey = process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n");
   const sheetId = process.env.GOOGLE_SHEET_ID;
@@ -263,7 +275,7 @@ async function appendApplication(application: Application, photoName: string, at
         neutralizeFormula(application.prefecture),
         neutralizeFormula(application.address),
         neutralizeFormula(application.phone),
-        neutralizeFormula(photoName),
+        neutralizeFormula(photoCell),
         neutralizeFormula(application.nativeLanguage),
         neutralizeFormula(application.desiredWork.join(", ")),
         neutralizeFormula(application.languages.join(", ")),
@@ -274,7 +286,7 @@ async function appendApplication(application: Application, photoName: string, at
         neutralizeFormula(application.affiliatedOrganizations),
         neutralizeFormula(application.aboutYourself),
         neutralizeFormula(application.interestedTopics),
-        neutralizeFormula(attachmentName),
+        neutralizeFormula(attachmentCell),
         neutralizeFormula(application.snsAccount),
         neutralizeFormula(receivedAtTokyoIso()),
         "new",
@@ -403,8 +415,14 @@ export async function POST(request: Request) {
   const photoName = photo ? safeFileName(photo) : "";
   const attachmentName = attachment ? safeFileName(attachment) : "";
 
+  const origin = process.env.SITE_URL || new URL(request.url).origin;
+  const [photoCell, attachmentCell] = await Promise.all([
+    storeFileForSheet(photo, photoName, "photo", origin),
+    storeFileForSheet(attachment, attachmentName, "attachment", origin),
+  ]);
+
   try {
-    await appendApplication(application, photoName, attachmentName);
+    await appendApplication(application, photoCell, attachmentCell);
   } catch (error) {
     const status = getSafeHttpStatus(error);
     console.error(`Guide application Sheets append failed (HTTP ${status ?? "unknown"}).`);

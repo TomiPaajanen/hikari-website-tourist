@@ -6,8 +6,8 @@ Guide applications are submitted only through `POST /api/guide-applications`. Th
 Node.js runtime and writes to Google Sheets with a restricted service account. Google credentials and the
 Cloudflare Turnstile secret remain in server-side environment variables.
 Each successful submission appends 25 cells to `Sheet1!A:Y`: 23 application fields followed by a server-generated
-Asia/Tokyo timestamp and `new` status. Uploads are limited to one required photo and one optional attachment, 3 MiB
-per file and 4 MiB combined. The current IP rate limiter is in-memory per serverless instance; use shared Redis
+Asia/Tokyo timestamp and `new` status. Uploads are optional, limited to one photo and one attachment, 3 MiB per file
+and 4 MiB combined. The current IP rate limiter is in-memory per serverless instance; use shared Redis
 rate limiting (for example Upstash) if a cross-instance limit is required.
 
 Required environment variables:
